@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SMART HOSTEL — Premium (with Login)</title>
+
+<!-- jsPDF and autoTable for PDF export -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.25/dist/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+:root{
+  --bg1: #061226;
+  --glass: rgba(255,255,255,0.06);
+  --accent: #1fb6ff;
+  --muted: #9fb3c8;
+  --card-bg: rgba(255,255,255,0.04);
+  --success: #06a76b;
+  --danger: #e04f5f;
+}
+
+*{box-sizing:border-box;}
+body{
+  margin:0; font-family:Inter, "Segoe UI", Roboto, Arial; background: linear-gradient(180deg,#0b1220 0%, #071426 100%);
+  color:#e6f0f5; -webkit-font-smoothing:antialiased;
+}
+
+/* Header */
+header{
+  height:64px; display:flex; align-items:center; justify-content:space-between; padding:10px 18px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  border-bottom: 1px solid rgba(255,255,255,0.02);
+}
+.brand{ display:flex; align-items:center; gap:12px; font-weight:700; font-size:18px; color: #dff6ff; }
+.menuBtn{ display:none; background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:8px; cursor:pointer; color:#e6f0f5; }
+
+/* layout */
+.container{ display:flex; min-height:calc(100vh - 64px); }
+
+/* Sidebar (left) */
+aside{
+  width:300px; padding:18px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-right: 1px solid rgba(255,255,255,0.02);
+  backdrop-filter: blur(6px);
+}
+.logo{ font-weight:800; font-size:16px; color:#cff1ff; text-align:center; padding:8px 0; }
+nav a{
+  display:block; color:#dbeff6; text-decoration:none; padding:12px 10px; margin:6px 0; border-radius:8px; font-weight:600;
+}
+nav a.active, nav a:hover{ background: rgba(255,255,255,0.03); color:#fff; }
+
+/* main area */
+main{ flex:1; padding:20px; overflow:auto; }
+
+/* glass card */
+.card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  border-radius:12px; padding:16px; margin-bottom:18px; box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+  border: 1px solid rgba(255,255,255,0.03);
+}
+
+/* dashboard summary */
+.summary{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.sumCard{
+  padding:14px; border-radius:10px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  text-align:left;
+}
+.sumTitle{ color:var(--muted); font-size:13px; }
+.sumValue{ font-weight:800; font-size:20px; margin-top:8px; }
+
+/* tables & forms */
+.formGrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+input, select{ width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:#e6f0f5; }
+button{ background: linear-gradient(90deg, #0fb5ff, #006fbf); color:white; padding:10px 12px; border-radius:8px; border:0; cursor:pointer; font-weight:700; }
+.small{ padding:6px 8px; font-size:13px; border-radius:6px; }
+
+/* table style */
+table{ width:100%; border-collapse:collapse; color:#e6f0f5; margin-top:10px; }
+th, td{ padding:10px; border-bottom:1px solid rgba(255,255,255,0.03); text-align:left; vertical-align:middle; }
+th{ color:#cfeffb; font-size:13px; font-weight:700; }
+
+/* badge */
+.badge{ display:inline-block; padding:6px 8px; border-radius:8px; font-weight:700; background:rgba(255,255,255,0.03); }
+
+/* image thumb */
+.thumb{ width:48px; height:36px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.04); }
+
+/* responsive */
+@media (max-width:980px){
+  aside{ position:fixed; left:-320px; top:64px; height:calc(100% - 64px); z-index:30; transition:0.2s; }
+  aside.show{ left:0; }
+  .menuBtn{ display:block; }
+  .summary{ grid-template-columns:repeat(2,1fr); }
+}
+
+/* invoice modal */
+.modal{
+  position:fixed; left:0; top:0; width:100%; height:100%; display:none; align-items:center; justify-content:center;
+  background: rgba(2,6,23,0.6); z-index:80;
+}
+.modal .box{
+  width:760px; max-width:96%; background:linear-gradient(180deg,#021220,#061a2b); border-radius:12px; padding:18px; color:#e8f7ff;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6);
+}
+
+/* note text */
+.note{ color:var(--muted); font-size:13px; margin-top:8px; }
+
+/* tiny helpers */
+.row{ display:flex; gap:12px; flex-wrap:wrap; }
+.col { flex:1; min-width:180px; }
+.right { text-align:right; }
+.settingRow{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+.searchBox{ display:flex; gap:8px; align-items:center; }
+
+/* Login overlay */
+.loginOverlay{
+  position:fixed; left:0; top:0; width:100%; height:100%; background:rgba(2,6,23,0.8);
+  display:flex; align-items:center; justify-content:center; z-index:999;
+}
+.loginBox{
+  width:420px; max-width:94%; background:linear-gradient(180deg,#021220,#061a2b); border-radius:12px; padding:22px; color:#e8f7ff;
+  box-shadow:0 30px 80px rgba(0,0,0,0.6);
+}
+.loginBox h2{ margin:0 0 8px 0; }
+.smallNote{ color:var(--muted); font-size:12px; margin-top:8px; }
+
+/* top-right user info */
+.userInfo{ font-weight:700; color:#dff6ff; }
+.logoutBtn{ background:transparent; border:1px solid rgba(255,255,255,0.06); color:#e6f0f5; padding:6px 8px; border-radius:8px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span style="font-size:20px;">🏨</span> SMART HOSTEL — Premium</div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="menuBtn" id="menuBtn" onclick="toggleSidebar()">☰</div>
+    <div style="text-align:right;">
+      <div id="liveTime" style="font-weight:800;">--:--:--</div>
+      <div id="liveDate" style="font-size:12px;color:var(--muted)">Loading date...</div>
+    </div>
+    <div style="margin-left:14px; display:flex; align-items:center; gap:8px;">
+      <div id="loggedUser" class="userInfo" style="display:none;">Hi, <span id="loggedUserName"></span></div>
+      <button id="logoutBtn" class="logoutBtn" style="display:none;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <aside id="sidebar">
+    <div class="logo">SMART HOSTEL</div>
+    <nav>
+      <a id="nav-dashboard" class="active" href="#" onclick="nav('dashboard')">Dashboard</a>
+      <a id="nav-students" href="#" onclick="nav('students')">Students</a>
+      <a id="nav-rooms" href="#" onclick="nav('rooms')">Rooms</a>
+      <a id="nav-payments" href="#" onclick="nav('payments')">Payments</a>
+      <a id="nav-complaints" href="#" onclick="nav('complaints')">Complaints</a>
+      <a id="nav-settings" href="#" onclick="nav('settings')">Settings</a>
+    </nav>
+
+    <div style="margin-top:18px;">
+      <div class="note">Export data to PDF — use buttons in each module.</div>
+
+      <div class="settingRow">
+        <input type="checkbox" id="autoBackup" />
+        <label for="autoBackup" class="note" style="margin:0;">Auto-download backup on changes</label>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="small" onclick="downloadBackup()">Download backup (JSON)</button>
+      </div>
+      <div class="note" style="margin-top:8px;">Auto-download will create a JSON backup file into your browser's download folder when data changes. (Browser controls the folder.)</div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="card view">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="margin:0;">Dashboard</h2>
+          <div class="note">Premium overview — live & interactive</div>
+        </div>
+        <div class="right">
+          <div class="note">Last updated</div>
+          <div id="lastUpdated" style="font-weight:800">--</div>
+        </div>
+      </div>
+
+      <div class="summary" style="margin-top:14px;">
+        <div class="sumCard">
+          <div class="sumTitle">Total Students</div>
+          <div class="sumValue" id="sumStudents">0</div>
+        </div>
+        <div class="sumCard">
+          <div class="sumTitle">Total Rooms</div>
+          <div class="sumValue" id="sumRooms">0</div>
+        </div>
+        <div class="sumCard">
+          <div class="sumTitle">Available Seats</div>
+          <div class="sumValue" id="sumAvailable">0</div>
+        </div>
+        <div class="sumCard">
+          <div class="sumTitle">Payments Collected</div>
+          <div class="sumValue" id="sumPayments">৳0</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin:0 0 8px 0;">Rooms Quick View</h3>
+        <div id="compactRooms" class="note">No rooms yet.</div>
+      </div>
+    </section>
+
+    <!-- STUDENTS -->
+    <section id="students" class="card view" style="display:none;">
+      <h2>Add / Assign Student</h2>
+      <form id="studentForm" onsubmit="event.preventDefault(); addStudent();">
+        <div class="formGrid" style="margin-top:10px;">
+          <input id="sName" placeholder="Full Name" required />
+          <input id="sAge" type="number" placeholder="Age" />
+          <select id="sGender"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+          <select id="sRoom"><option value="">Select Room (or leave blank)</option></select>
+          <input id="sPhone" type="tel" placeholder="Phone number (e.g. +8801XXXXXXXXX)" />
+          <input id="sIdFiles" type="file" accept="image/png, image/jpeg" multiple />
+        </div>
+        <div style="margin-top:10px;">
+          <button type="submit">Save Student</button>
+          <button type="button" class="small" onclick="clearStudentForm()" style="margin-left:8px;">Clear</button>
+          <button type="button" class="small" onclick="exportStudentsPDF()" style="margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,0.06)">Export PDF</button>
+        </div>
+      </form>
+
+      <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Student List</h3>
+        <div class="searchBox">
+          <input id="searchPhone" placeholder="Search by phone..." style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#e6f0f5;" oninput="renderStudentTable()" />
+          <button class="small" onclick="renderStudentTable()" style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Search</button>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>Name</th><th>Age</th><th>Gender</th><th>Room</th><th>Phone</th><th>ID</th><th>Action</th></tr></thead>
+        <tbody id="studentTable"><tr><td colspan="7" class="note">No students yet.</td></tr></tbody>
+      </table>
+      <div class="note">Click a thumbnail to view full identity image in a new tab.</div>
+    </section>
+
+    <!-- ROOMS -->
+    <section id="rooms" class="card view" style="display:none;">
+      <h2>Rooms</h2>
+      <form id="roomForm" onsubmit="event.preventDefault(); saveRoom();">
+        <div class="formGrid" style="margin-top:10px;">
+          <input id="rNumber" placeholder="Room number (e.g. A101)" required />
+          <input id="rCapacity" type="number" placeholder="Capacity (beds)" min="1" required />
+          <select id="rStatus"><option>Available</option><option>Occupied</option><option>Maintenance</option></select>
+        </div>
+        <div style="margin-top:10px;">
+          <button type="submit">Save Room</button>
+          <button type="button" class="small" onclick="clearRoomForm()" style="margin-left:8px;">Clear</button>
+          <button type="button" class="small" onclick="exportRoomsPDF()" style="margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,0.06)">Export PDF</button>
+        </div>
+      </form>
+
+      <h3 style="margin-top:14px;">Room List</h3>
+      <table>
+        <thead><tr><th>Room</th><th>Capacity</th><th>Occupied</th><th>Free Seats</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="roomTable"><tr><td colspan="6" class="note">No rooms yet.</td></tr></tbody>
+      </table>
+      <div class="note">Free seats show exact numbers (0,1,2,3...)</div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section id="payments" class="card view" style="display:none;">
+      <h2>Payments & Invoice</h2>
+      <form id="payForm" onsubmit="event.preventDefault(); addPayment();">
+        <div class="formGrid" style="margin-top:10px;">
+          <input id="pName" placeholder="Student name" required />
+          <input id="pTotal" type="number" placeholder="Total (৳)" min="0" required />
+          <input id="pPaid" type="number" placeholder="Paid (৳)" min="0" required />
+          <input id="pDate" type="date" required />
+        </div>
+        <div style="margin-top:10px;">
+          <button type="submit">Save Payment</button>
+          <button type="button" class="small" onclick="clearPaymentForm()" style="margin-left:8px;">Clear</button>
+          <button type="button" class="small" onclick="exportPaymentsPDF()" style="margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,0.06)">Export PDF</button>
+        </div>
+      </form>
+
+      <h3 style="margin-top:14px;">Payment History</h3>
+      <table>
+        <thead><tr><th>Name</th><th>Total</th><th>Paid</th><th>Due</th><th>Date</th><th>Invoice</th></tr></thead>
+        <tbody id="paymentTable"><tr><td colspan="6" class="note">No payments yet.</td></tr></tbody>
+      </table>
+    </section>
+
+    <!-- COMPLAINTS -->
+    <section id="complaints" class="card view" style="display:none;">
+      <h2>Complaints</h2>
+      <form onsubmit="event.preventDefault(); addComplaint();">
+        <div class="formGrid" style="margin-top:10px;">
+          <input id="cName" placeholder="Student name" />
+          <input id="cDetails" placeholder="Complaint details" />
+        </div>
+        <div style="margin-top:10px;">
+          <button type="submit">Save</button>
+          <button type="button" class="small" onclick="exportComplaintsPDF()" style="margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,0.06)">Export PDF</button>
+        </div>
+      </form>
+
+      <h3 style="margin:14px 0 0 0;">Complaint List</h3>
+      <table>
+        <thead><tr><th>Name</th><th>Complaint</th></tr></thead>
+        <tbody id="complaintTable"><tr><td colspan="2" class="note">No complaints.</td></tr></tbody>
+      </table>
+    </section>
+
+    <!-- SETTINGS (User management) -->
+    <section id="settings" class="card view" style="display:none;">
+      <h2>Settings & Users</h2>
+
+      <div class="card" style="margin-top:10px;">
+        <h3 style="margin:0 0 8px 0;">Create New User</h3>
+        <form id="userForm" onsubmit="event.preventDefault(); createUser();">
+          <div class="formGrid">
+            <input id="uName" placeholder="Username (e.g. manager1)" required />
+            <input id="uDisplayName" placeholder="Display name (optional)" />
+            <input id="uPass" type="password" placeholder="Password" required />
+            <select id="uRole"><option>Admin</option><option>Manager</option><option>Staff</option></select>
+          </div>
+          <div style="margin-top:10px;">
+            <button type="submit">Create User</button>
+            <button type="button" class="small" onclick="renderUsers()" style="margin-left:8px;background:transparent;border:1px solid rgba(255,255,255,0.06)">Refresh</button>
+          </div>
+        </form>
+        <div class="note">Default admin already exists (username: <b>admin</b>, password: <b>admin123</b>).</div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <h3 style="margin:0 0 8px 0;">Users</h3>
+        <table>
+          <thead><tr><th>Username</th><th>Display</th><th>Role</th><th>Action</th></tr></thead>
+          <tbody id="usersTable"><tr><td colspan="4" class="note">No users yet.</td></tr></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:14px;">
+        <h3 style="margin:0 0 8px 0;">Change Password</h3>
+        <form onsubmit="event.preventDefault(); changePassword();">
+          <div class="formGrid">
+            <select id="chgUser"></select>
+            <input id="oldPass" type="password" placeholder="Current password" />
+            <input id="newPass" type="password" placeholder="New password" />
+          </div>
+          <div style="margin-top:10px;">
+            <button type="submit">Change Password</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Invoice Modal -->
+<div id="invoiceModal" class="modal">
+  <div class="box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Invoice</h3>
+      <div><button onclick="closeInvoice()" class="small" style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Close</button></div>
+    </div>
+
+    <div id="invoiceContent" style="margin-top:12px;">
+      <!-- invoice will be injected here -->
+    </div>
+
+    <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end;">
+      <button onclick="printInvoice()">Print</button>
+      <button onclick="downloadInvoicePDF()" class="small" style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image viewer modal for identity images -->
+<div id="imgModal" class="modal">
+  <div class="box" style="max-width:90%; padding:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">Identity Image</h3>
+      <div><button onclick="closeImgModal()" class="small" style="background:transparent;border:1px solid rgba(255,255,255,0.06)">Close</button></div>
+    </div>
+    <div id="imgModalContent" style="margin-top:12px; text-align:center;"></div>
+  </div>
+</div>
+
+<!-- Login Overlay -->
+<div id="loginOverlay" class="loginOverlay" style="display:flex;">
+  <div class="loginBox">
+    <h2>Sign in to SMART HOSTEL</h2>
+    <div class="smallNote">Please enter your username and password.</div>
+    <form id="loginForm" onsubmit="event.preventDefault(); doLogin();">
+      <div style="margin-top:12px;">
+        <input id="loginUser" placeholder="Username" required />
+      </div>
+      <div style="margin-top:8px;">
+        <input id="loginPass" type="password" placeholder="Password" required />
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+        <label style="font-size:13px;"><input id="rememberMe" type="checkbox" /> Remember me</label>
+        <div style="flex:1"></div>
+        <button type="submit">Login</button>
+      </div>
+      <div class="smallNote" style="margin-top:10px;">If you don't have an account, go to <b>Settings → Create New User</b> (after an admin logs in).</div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* --------------------------------------------------------
+   Authentication: basic localStorage users (username/password)
+   - Default admin: admin / admin123
+   - Passwords stored in plain text (simple) — for demo only.
+   - You can improve by hashing before storing.
+   -------------------------------------------------------- */
+
+/* local data */
+let students = JSON.parse(localStorage.getItem('students')||'[]');
+let rooms = JSON.parse(localStorage.getItem('rooms')||'[]');
+let payments = JSON.parse(localStorage.getItem('payments')||'[]');
+let complaints = JSON.parse(localStorage.getItem('complaints')||'[]');
+
+/* users */
+let users = JSON.parse(localStorage.getItem('sh_users')||'null');
+if(!users){
+  // create default admin
+  users = [
+    { username: 'admin', password: 'admin123', displayName: 'Administrator', role: 'Admin' }
+  ];
+  localStorage.setItem('sh_users', JSON.stringify(users));
+}
+
+/* current session */
+let currentUser = JSON.parse(sessionStorage.getItem('sh_session')||'null');
+
+/* helper: save users */
+function saveUsers(){ localStorage.setItem('sh_users', JSON.stringify(users)); }
+
+/* render user list in settings */
+function renderUsers(){
+  const tbody = document.getElementById('usersTable');
+  if(!users || users.length===0){ tbody.innerHTML = '<tr><td colspan="4" class="note">No users yet.</td></tr>'; return; }
+  tbody.innerHTML = users.map((u,i)=>`<tr>
+    <td>${escapeHtml(u.username)}</td>
+    <td>${escapeHtml(u.displayName||'--')}</td>
+    <td>${escapeHtml(u.role||'--')}</td>
+    <td>
+      <button class="small" onclick="deleteUser(${i})">Delete</button>
+    </td>
+  </tr>`).join('');
+  // populate change-password select
+  const sel = document.getElementById('chgUser');
+  sel.innerHTML = users.map(u=>`<option value="${escapeHtml(u.username)}">${escapeHtml(u.username)}</option>`).join('');
+}
+
+/* create user */
+function createUser(){
+  const username = document.getElementById('uName').value.trim();
+  const displayName = document.getElementById('uDisplayName').value.trim();
+  const pass = document.getElementById('uPass').value;
+  const role = document.getElementById('uRole').value || 'Staff';
+  if(!username || !pass){ alert('Username and password required'); return; }
+  if(users.find(u=>u.username===username)){ alert('Username already exists'); return; }
+  users.push({ username, password: pass, displayName, role });
+  saveUsers(); renderUsers();
+  document.getElementById('uName').value=''; document.getElementById('uDisplayName').value=''; document.getElementById('uPass').value='';
+  alert('User created');
+}
+
+/* delete user */
+function deleteUser(index){
+  if(!confirm('Delete this user?')) return;
+  const uname = users[index].username;
+  users.splice(index,1);
+  saveUsers();
+  // if deleting currently logged-in user, log out
+  if(currentUser && currentUser.username === uname) logout();
+  renderUsers();
+}
+
+/* change password */
+function changePassword(){
+  const uname = document.getElementById('chgUser').value;
+  const oldP = document.getElementById('oldPass').value;
+  const newP = document.getElementById('newPass').value;
+  if(!uname || !oldP || !newP){ alert('Fill all fields'); return; }
+  const u = users.find(x=>x.username===uname);
+  if(!u) return alert('User not found');
+  if(u.password !== oldP){ return alert('Current password incorrect'); }
+  u.password = newP;
+  saveUsers();
+  document.getElementById('oldPass').value=''; document.getElementById('newPass').value='';
+  alert('Password changed');
+}
+
+/* Login logic */
+function doLogin(){
+  const uname = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const remember = document.getElementById('rememberMe').checked;
+
+  const u = users.find(x=>x.username===uname && x.password===pass);
+  if(!u){ alert('Invalid credentials'); return; }
+
+  currentUser = { username: u.username, displayName: u.displayName || u.username, role: u.role || 'Staff', loggedAt: new Date().toISOString() };
+  sessionStorage.setItem('sh_session', JSON.stringify(currentUser));
+  if(remember){
+    localStorage.setItem('sh_remember', JSON.stringify(currentUser));
+  } else {
+    localStorage.removeItem('sh_remember');
+  }
+
+  // hide login, show UI
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('loggedUser').style.display = 'block';
+  document.getElementById('loggedUserName').innerText = currentUser.displayName;
+  document.getElementById('logoutBtn').style.display = 'inline-block';
+  // load app
+  loadAll();
+  renderUsers();
+  alert('Welcome, ' + currentUser.displayName);
+}
+
+/* Logout */
+function logout(){
+  sessionStorage.removeItem('sh_session');
+  currentUser = null;
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('loggedUser').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  // optionally clear sensitive fields
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginUser').value = '';
+}
+
+/* auto-login from 'remember' */
+(function tryAutoLogin(){
+  const rem = JSON.parse(localStorage.getItem('sh_remember')||'null');
+  if(rem){
+    // validate that user still exists
+    const u = users.find(x=>x.username===rem.username);
+    if(u){
+      currentUser = { username: u.username, displayName: u.displayName || u.username, role: u.role || 'Staff', loggedAt: new Date().toISOString() };
+      sessionStorage.setItem('sh_session', JSON.stringify(currentUser));
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('loggedUser').style.display = 'block';
+      document.getElementById('loggedUserName').innerText = currentUser.displayName;
+      document.getElementById('logoutBtn').style.display = 'inline-block';
+    }
+  }
+})();
+
+/* -------------------------
+   Auto-backup toggle
+   ------------------------- */
+document.addEventListener('DOMContentLoaded', ()=>{
+  const auto = localStorage.getItem('autoBackupEnabled') === 'true';
+  document.getElementById('autoBackup').checked = auto;
+  document.getElementById('autoBackup').addEventListener('change', (e)=>{
+    localStorage.setItem('autoBackupEnabled', e.target.checked ? 'true' : 'false');
+  });
+
+  // set default payment date
+  if(document.getElementById('pDate')) document.getElementById('pDate').value = new Date().toISOString().slice(0,10);
+
+  // render user list
+  renderUsers();
+
+  // if already logged in (sessionStorage), hide login overlay
+  const sess = JSON.parse(sessionStorage.getItem('sh_session')||'null');
+  if(sess){
+    currentUser = sess;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('loggedUser').style.display = 'block';
+    document.getElementById('loggedUserName').innerText = currentUser.displayName || currentUser.username;
+    document.getElementById('logoutBtn').style.display = 'inline-block';
+  }
+});
+
+/* -------------------------
+   Save all (plus optional auto-download)
+   ------------------------- */
+function saveAll(){
+  localStorage.setItem('students', JSON.stringify(students));
+  localStorage.setItem('rooms', JSON.stringify(rooms));
+  localStorage.setItem('payments', JSON.stringify(payments));
+  localStorage.setItem('complaints', JSON.stringify(complaints));
+  updateDashboard();
+  const auto = localStorage.getItem('autoBackupEnabled') === 'true' || document.getElementById('autoBackup').checked;
+  if(auto) downloadBackup(); // will trigger a JSON download to default folder
+}
+
+/* -------------------------
+   Navigation
+   ------------------------- */
+function nav(id){
+  // prevent navigation if not logged in
+  if(!currentUser){
+    alert('Please login first.');
+    return;
+  }
+  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  if(document.getElementById('nav-' + id)) document.getElementById('nav-' + id).classList.add('active');
+  if(window.innerWidth<=980) document.getElementById('sidebar').classList.remove('show');
+}
+
+/* sidebar toggle */
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('show'); }
+
+/* -------------------------
+   Clock
+   ------------------------- */
+function liveClock(){
+  const now = new Date();
+  document.getElementById('liveTime').innerText = now.toLocaleTimeString();
+  document.getElementById('liveDate').innerText = now.toLocaleDateString(undefined,{weekday:'long', year:'numeric', month:'short', day:'numeric'});
+}
+setInterval(liveClock,1000); liveClock();
+
+/* -------------------------
+   Helpers
+   ------------------------- */
+function escapeHtml(s){ if(s===undefined||s===null) return ''; return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+function downloadFile(filename, content){
+  const blob = new Blob([content], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* -------------------------
+   Dashboard functions
+   ------------------------- */
+function calculateAvailableSeats(){
+  let total = 0;
+  rooms.forEach(r => {
+    const occupied = students.filter(s => s.room === r.number).length;
+    const free = Math.max(0, Number(r.capacity) - occupied);
+    total += free;
+  });
+  return total;
+}
+
+function updateDashboard(){
+  document.getElementById('sumStudents').innerText = students.length;
+  document.getElementById('sumRooms').innerText = rooms.length;
+  document.getElementById('sumAvailable').innerText = calculateAvailableSeats();
+  const collected = payments.reduce((acc,p) => acc + (Number(p.paid)||0), 0);
+  document.getElementById('sumPayments').innerText = '৳' + collected;
+  document.getElementById('lastUpdated').innerText = new Date().toLocaleString();
+
+  // compact rooms view
+  const compact = rooms.map(r => {
+    const occupied = students.filter(s=>s.room===r.number).length;
+    const free = Math.max(0, Number(r.capacity) - occupied);
+    return `${r.number} → ${free} seat(s)`;
+  }).join(' • ');
+  document.getElementById('compactRooms').innerText = compact || 'No rooms yet.';
+}
+
+/* -------------------------
+   Room Module
+   ------------------------- */
+function saveRoom(){
+  const number = document.getElementById('rNumber').value.trim();
+  const capacity = Number(document.getElementById('rCapacity').value);
+  const status = document.getElementById('rStatus').value;
+
+  if(!number){ alert('Enter room number'); return; }
+  if(!capacity || capacity<=0){ alert('Enter valid capacity'); return; }
+
+  const existing = rooms.find(r => r.number === number);
+  if(existing){
+    if(!confirm('Room exists — update capacity and status?')) return;
+    existing.capacity = capacity;
+    existing.status = status;
+  } else {
+    rooms.push({ number, capacity, status });
+  }
+
+  saveAll(); loadRooms(); loadStudentRoomSelect(); clearRoomForm();
+}
+
+function loadRoomsImpl(){
+  const tbody = document.getElementById('roomTable');
+  if(rooms.length===0){ tbody.innerHTML = '<tr><td colspan="6" class="note">No rooms yet.</td></tr>'; document.getElementById('compactRooms').innerText='No rooms yet.'; loadStudentRoomSelect(); updateDashboard(); return; }
+  tbody.innerHTML = rooms.map((r,i)=>{
+    const occupied = students.filter(s=>s.room===r.number).length;
+    const free = Math.max(0, Number(r.capacity) - occupied);
+    return `<tr>
+      <td>${escapeHtml(r.number)}</td><td>${r.capacity}</td><td>${occupied}</td>
+      <td><span class="badge">${free} seat(s)</span></td>
+      <td>${escapeHtml(r.status)}</td>
+      <td><button class="small" onclick="editRoom(${i})">Edit</button> <button class="small" onclick="deleteRoom(${i})">Delete</button></td>
+    </tr>`;
+  }).join('');
+  const compact = rooms.map(r => { const occupied = students.filter(s=>s.room===r.number).length; const free = Math.max(0, Number(r.capacity)-occupied); return `${r.number} → ${free}`; }).join(' • ');
+  document.getElementById('compactRooms').innerText = compact || 'No rooms yet.';
+  loadStudentRoomSelect(); updateDashboard();
+}
+
+function loadRooms(){ loadRoomsImpl(); }
+function editRoom(i){
+  const r = rooms[i];
+  document.getElementById('rNumber').value = r.number;
+  document.getElementById('rCapacity').value = r.capacity;
+  document.getElementById('rStatus').value = r.status;
+}
+
+function deleteRoom(i){
+  const roomNo = rooms[i].number;
+  const has = students.some(s=>s.room===roomNo);
+  if(has && !confirm('This room has assigned students. Delete anyway?')) return;
+  rooms.splice(i,1);
+  saveAll(); loadRooms(); loadStudents(); loadStudentRoomSelect();
+}
+
+function clearRoomForm(){ document.getElementById('rNumber').value=''; document.getElementById('rCapacity').value=''; document.getElementById('rStatus').value='Available'; }
+
+/* -------------------------
+   Student Module (with phone + id images)
+   ------------------------- */
+async function addStudent(){
+  const name = document.getElementById('sName').value.trim();
+  const age = document.getElementById('sAge').value;
+  const gender = document.getElementById('sGender').value;
+  const room = document.getElementById('sRoom').value;
+  const phone = document.getElementById('sPhone').value.trim();
+
+  if(!name){ alert('Enter student name'); return; }
+
+  if(room){
+    const r = rooms.find(rr => rr.number === room);
+    if(r){
+      const occupied = students.filter(s => s.room === room).length;
+      if(occupied >= r.capacity){
+        if(!confirm('Room is full. Add student anyway?')) return;
+      }
+    } else {
+      if(!confirm('Selected room not found. Add student without room?')) return;
+    }
+  }
+
+  // read identity files (if any) and convert to dataURL
+  const fileInput = document.getElementById('sIdFiles');
+  const idDataUrls = [];
+  if(fileInput && fileInput.files && fileInput.files.length>0){
+    for(const f of fileInput.files){
+      // only allow image/jpeg or image/png
+      if(!/^image\/(jpeg|png)$/.test(f.type)) continue;
+      const dataUrl = await fileToDataUrl(f);
+      idDataUrls.push({ name: f.name, type: f.type, dataUrl });
+    }
+  }
+
+  students.push({ id: Date.now(), name, age, gender, room, phone, idDocs: idDataUrls });
+  saveAll(); loadStudents(); loadRooms(); loadStudentRoomSelect(); clearStudentForm();
+}
+
+function fileToDataUrl(file){
+  return new Promise((res, rej)=>{
+    const r = new FileReader();
+    r.onload = ()=> res(r.result);
+    r.onerror = ()=> rej(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+function renderStudentTable(){
+  const tbody = document.getElementById('studentTable');
+  const q = (document.getElementById('searchPhone').value || '').trim().toLowerCase();
+
+  const filtered = students.filter(s=>{
+    if(!q) return true;
+    return (s.phone || '').toLowerCase().includes(q) || (s.name||'').toLowerCase().includes(q);
+  });
+
+  if(filtered.length===0){ tbody.innerHTML = '<tr><td colspan="7" class="note">No students yet.</td></tr>'; return; }
+  tbody.innerHTML = filtered.map((s,i) => {
+    const idHtml = (s.idDocs && s.idDocs.length>0) ? s.idDocs.map((d,idx)=>`<a href="${d.dataUrl}" target="_blank" title="${escapeHtml(d.name)}"><img src="${d.dataUrl}" class="thumb" /></a>`).join(' ') : '<span class="note">--</span>';
+    return `<tr>
+      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(s.age||'')}</td>
+      <td>${escapeHtml(s.gender||'')}</td>
+      <td>${escapeHtml(s.room||'--')}</td>
+      <td>${escapeHtml(s.phone||'--')}</td>
+      <td>${idHtml}</td>
+      <td>
+        <button class="small" onclick="editStudent(${s.id})">Edit</button>
+        <button class="small" onclick="removeStudentById(${s.id})">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function loadStudents(){ renderStudentTable(); }
+
+function removeStudentById(id){
+  if(!confirm('Delete this student?')) return;
+  const idx = students.findIndex(s=>s.id===id);
+  if(idx===-1) return;
+  students.splice(idx,1);
+  saveAll(); loadStudents(); loadRooms(); loadStudentRoomSelect();
+}
+
+function editStudent(id){
+  const s = students.find(ss=>ss.id===id);
+  if(!s) return alert('Student not found');
+  document.getElementById('sName').value = s.name || '';
+  document.getElementById('sAge').value = s.age || '';
+  document.getElementById('sGender').value = s.gender || '';
+  document.getElementById('sRoom').value = s.room || '';
+  document.getElementById('sPhone').value = s.phone || '';
+  // Note: editing idDocs via form isn't implemented to replace existing ones; user can upload new ones on save which will append
+  // Remove the existing student before re-adding on save to simulate edit:
+  removeStudentById(id);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function clearStudentForm(){ 
+  document.getElementById('sName').value=''; 
+  document.getElementById('sAge').value=''; 
+  document.getElementById('sGender').value=''; 
+  document.getElementById('sRoom').value=''; 
+  document.getElementById('sPhone').value='';
+  document.getElementById('sIdFiles').value='';
+}
+
+/* -------------------------
+   Payments & Invoice
+   ------------------------- */
+function addPayment(){
+  const name = document.getElementById('pName').value.trim();
+  const total = Number(document.getElementById('pTotal').value || 0);
+  const paid = Number(document.getElementById('pPaid').value || 0);
+  const date = document.getElementById('pDate').value || new Date().toISOString().slice(0,10);
+  if(!name){ alert('Enter name'); return; }
+  payments.push({ id:Date.now(), name, total, paid, due: total-paid, date });
+  saveAll(); loadPayments(); clearPaymentForm();
+}
+
+function loadPaymentsImpl(){
+  const tbody = document.getElementById('paymentTable');
+  if(payments.length===0){ tbody.innerHTML = '<tr><td colspan="6" class="note">No payments yet.</td></tr>'; return; }
+  tbody.innerHTML = payments.map((p,i)=>`<tr>
+    <td>${escapeHtml(p.name)}</td>
+    <td>৳${p.total}</td>
+    <td>৳${p.paid}</td>
+    <td style="color:${p.due>0? 'var(--danger)' : 'var(--success)'}">৳${p.due}</td>
+    <td>${escapeHtml(p.date)}</td>
+    <td><button class="small" onclick="viewInvoice(${i})">Invoice</button></td>
+  </tr>`).join('');
+}
+
+function loadPayments(){ loadPaymentsImpl(); }
+
+function clearPaymentForm(){ document.getElementById('pName').value=''; document.getElementById('pTotal').value='0'; document.getElementById('pPaid').value='0'; document.getElementById('pDate').value = new Date().toISOString().slice(0,10); }
+
+/* Invoice modal functions */
+let currentInvoiceIndex = null;
+function viewInvoice(i){
+  const p = payments[i];
+  const html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <h2 style="margin:0;">SMART HOSTEL</h2>
+        <div class="note">Invoice ID: ${p.id}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:800; font-size:18px;">৳${p.paid}</div>
+        <div class="note">Date: ${p.date}</div>
+      </div>
+    </div>
+    <hr style="border-color:rgba(255,255,255,0.03); margin:12px 0;" />
+    <div>
+      <div><b>Student:</b> ${escapeHtml(p.name)}</div>
+      <div><b>Total:</b> ৳${p.total}</div>
+      <div><b>Paid:</b> ৳${p.paid}</div>
+      <div><b>Due:</b> ৳${p.due}</div>
+    </div>
+  `;
+  document.getElementById('invoiceContent').innerHTML = html;
+  document.getElementById('invoiceModal').style.display = 'flex';
+  currentInvoiceIndex = i;
+}
+
+function closeInvoice(){ document.getElementById('invoiceModal').style.display='none'; currentInvoiceIndex = null; }
+function printInvoice(){ window.print(); } // prints page (modal visible)
+
+/* PDF generation: invoice */
+async function downloadInvoicePDF(){
+  if(currentInvoiceIndex === null) return alert('No invoice open');
+  const p = payments[currentInvoiceIndex];
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(18);
+  doc.text('SMART HOSTEL — Invoice', 14, 22);
+  doc.setFontSize(11);
+  doc.text(`Invoice ID: ${p.id}`, 14, 32);
+  doc.text(`Date: ${p.date}`, 14, 38);
+  doc.text(`Student: ${p.name}`, 14, 48);
+  doc.text(`Total: ৳${p.total}`, 14, 58);
+  doc.text(`Paid: ৳${p.paid}`, 14, 64);
+  doc.text(`Due: ৳${p.due}`, 14, 70);
+  doc.save(`invoice_${p.id}.pdf`);
+}
+
+/* -------------------------
+   Complaints
+   ------------------------- */
+function addComplaint(){ 
+  const name = document.getElementById('cName').value.trim();
+  const details = document.getElementById('cDetails').value.trim();
+  if(!name||!details){ alert('Fill fields'); return; }
+  complaints.push({ id:Date.now(), name, details });
+  saveAll(); loadComplaints(); document.getElementById('cName').value=''; document.getElementById('cDetails').value='';
+}
+
+function loadComplaintsImpl(){
+  const tbody = document.getElementById('complaintTable');
+  if(complaints.length===0){ tbody.innerHTML = '<tr><td colspan="2" class="note">No complaints.</td></tr>'; return; }
+  tbody.innerHTML = complaints.map(c=>`<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.details)}</td></tr>`).join('');
+}
+
+function loadComplaints(){ loadComplaintsImpl(); }
+
+/* -------------------------
+   Exports (PDF) using jsPDF autoTable
+   ------------------------- */
+async function exportStudentsPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16); doc.text('Students List', 14, 18);
+  const rows = students.map(s => [s.id || '', s.name || '', s.age || '', s.gender || '', s.room || '', s.phone || '']);
+  doc.autoTable({ head:[['ID','Name','Age','Gender','Room','Phone']], body: rows, startY: 26 });
+  doc.save('students.pdf');
+}
+
+async function exportRoomsPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16); doc.text('Rooms List', 14, 18);
+  const rows = rooms.map(r => {
+    const occupied = students.filter(s=>s.room===r.number).length;
+    const free = Math.max(0, Number(r.capacity) - occupied);
+    return [r.number, r.capacity, occupied, free, r.status];
+  });
+  doc.autoTable({ head:[['Room','Capacity','Occupied','Free Seats','Status']], body: rows, startY: 26 });
+  doc.save('rooms.pdf');
+}
+
+async function exportPaymentsPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16); doc.text('Payments', 14, 18);
+  const rows = payments.map(p => [p.id || '', p.name || '', p.total || 0, p.paid || 0, p.due || 0, p.date || '']);
+  doc.autoTable({ head:[['ID','Name','Total','Paid','Due','Date']], body: rows, startY: 26 });
+  doc.save('payments.pdf');
+}
+
+async function exportComplaintsPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16); doc.text('Complaints', 14, 18);
+  const rows = complaints.map(c => [c.id || '', c.name || '', c.details || '']);
+  doc.autoTable({ head:[['ID','Name','Complaint']], body: rows, startY: 26 });
+  doc.save('complaints.pdf');
+}
+
+/* -------------------------
+   Backup (JSON) download
+   ------------------------- */
+function downloadBackup(){
+  const payload = { students, rooms, payments, complaints, users, exportedAt: new Date().toISOString() };
+  const ts = new Date();
+  const y = ts.getFullYear(), m = String(ts.getMonth()+1).padStart(2,'0'), d = String(ts.getDate()).padStart(2,'0');
+  const hh = String(ts.getHours()).padStart(2,'0'), mm = String(ts.getMinutes()).padStart(2,'0'), ss = String(ts.getSeconds()).padStart(2,'0');
+  const filename = `smart_hostel_backup_${y}${m}${d}_${hh}${mm}${ss}.json`;
+  downloadFile(filename, JSON.stringify(payload, null, 2));
+}
+
+/* -------------------------
+   Init / Load functions
+   ------------------------- */
+function loadAll(){
+  // ensure payment date input default
+  if(document.getElementById('pDate')) document.getElementById('pDate').value = new Date().toISOString().slice(0,10);
+
+  loadRooms();
+  loadPayments();
+  loadComplaints();
+  loadStudents();
+  loadStudentRoomSelect();
+  updateDashboard();
+  renderUsers();
+}
+
+function loadStudentsDisplay(){ /* wrapper kept for earlier naming */ loadStudents(); }
+
+function loadRooms(){ loadRoomsImpl(); }
+function loadPayments(){ loadPaymentsImpl(); }
+function loadComplaints(){ loadComplaintsImpl(); }
+
+function loadStudentRoomSelect(){
+  const sel = document.getElementById('sRoom');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">-- Select Room --</option>';
+  rooms.forEach(r => {
+    sel.innerHTML += `<option value="${escapeHtml(r.number)}">${escapeHtml(r.number)} (cap ${r.capacity})</option>`;
+  });
+}
+
+/* -------------------------
+   small wrappers for naming collisions & re-load
+   ------------------------- */
+function loadStudents(){ renderStudentTable(); }
+
+/* -------------------------
+   image modal
+   ------------------------- */
+function openImgModal(dataUrl, title='Image'){ 
+  document.getElementById('imgModalContent').innerHTML = `<img src="${dataUrl}" style="max-width:100%; max-height:70vh; border-radius:8px;" alt="${escapeHtml(title)}" />`;
+  document.getElementById('imgModal').style.display = 'flex';
+}
+function closeImgModal(){ document.getElementById('imgModal').style.display = 'none'; }
+
+/* -------------------------
+   initial view
+   ------------------------- */
+nav('dashboard');
+updateDashboard();
+
+/* if not logged in, show overlay */
+(function ensureLogin(){
+  const sess = JSON.parse(sessionStorage.getItem('sh_session')||'null');
+  if(!sess && !JSON.parse(localStorage.getItem('sh_remember')||'null')){
+    document.getElementById('loginOverlay').style.display = 'flex';
+  } else {
+    if(sess){
+      currentUser = sess;
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('loggedUser').style.display = 'block';
+      document.getElementById('loggedUserName').innerText = currentUser.displayName || currentUser.username;
+      document.getElementById('logoutBtn').style.display = 'inline-block';
+    }
+  }
+})();
+
+</script>
+</body>
+</html>
